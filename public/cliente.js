@@ -22,6 +22,24 @@ function detener() {
   btnDetener.disabled = true;
 }
 
+function enviarPosicion(posicion) {
+  textoLatitud.textContent = "Latitud: " + posicion.coords.latitude;
+  textoLongitud.textContent = "Longitud: " + posicion.coords.longitude;
+
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({
+      latitud: posicion.coords.latitude,
+      longitud: posicion.coords.longitude,
+      timestamp: posicion.timestamp
+    }));
+  }
+}
+
+function errorUbicacion() {
+  detener();
+  estado.textContent = "No se pudo obtener la ubicación o se denegó el permiso";
+}
+
 btnDetener.addEventListener("click", () => {
   detener();
   estado.textContent = "Desconectado";
@@ -46,6 +64,12 @@ btnIniciar.addEventListener("click", () => {
   }
   socket = new WebSocket(protocolo + "//" + location.host);
 
+  socket.addEventListener("open", () => {
+    estado.textContent = "Conectado";
+    btnDetener.disabled = false;
+    seguimiento = navigator.geolocation.watchPosition(enviarPosicion, errorUbicacion);
+  });
+
   socket.addEventListener("close", () => {
     if (socket !== null) {
       detener();
@@ -60,24 +84,3 @@ btnIniciar.addEventListener("click", () => {
     }
   });
 });
-
-socket.addEventListener("open", () => {
-    estado.textContent = "Conectado";
-    btnDetener.disabled = false;
-
-    seguimiento = navigator.geolocation.watchPosition((posicion) => {
-      textoLatitud.textContent = "Latitud: " + posicion.coords.latitude;
-      textoLongitud.textContent = "Longitud: " + posicion.coords.longitude;
-
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({
-          latitud: posicion.coords.latitude,
-          longitud: posicion.coords.longitude,
-          timestamp: posicion.timestamp
-        }));
-      }
-    }, () => {
-      detener();
-      estado.textContent = "No se pudo obtener la ubicación o se denegó el permiso";
-    });
-  });
